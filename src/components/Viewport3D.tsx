@@ -1385,7 +1385,11 @@ export function Viewport3D({ project, summary, xray, onToggleXray }: Viewport3DP
     let roofMaxX = -Infinity;
     let roofMinZ = Infinity;
     let roofMaxZ = -Infinity;
-    const roofBaseY = peil + project.floors * wh + (project.floors - 1) * 0.14;
+    const topEnclosedFloor = activeRooms.reduce(
+      (max, room) => (room.floor >= 1 && isEnclosedRoom(room) ? Math.max(max, room.floor) : max),
+      1,
+    );
+    const roofBaseY = peil + topEnclosedFloor * wh + (topEnclosedFloor - 1) * 0.14;
 
     const wallThickness = 0.15;
 
@@ -1427,7 +1431,7 @@ export function Viewport3D({ project, summary, xray, onToggleXray }: Viewport3DP
       }
 
       if (isEnclosedRoom(room)) {
-        if (room.floor === project.floors || room.floor === 1) {
+        if (room.floor === topEnclosedFloor || room.floor === 1) {
           roofMinX = Math.min(roofMinX, rx - rw / 2);
           roofMaxX = Math.max(roofMaxX, rx + rw / 2);
           roofMinZ = Math.min(roofMinZ, rz - rd / 2);
@@ -1929,16 +1933,16 @@ export function Viewport3D({ project, summary, xray, onToggleXray }: Viewport3DP
 
       if (xray) {
         makeBeamFrame(foundationStage, peil - 0.1, 0.2, 0.18, concreteMat);
-        if (project.floors >= 2) {
+        if (topEnclosedFloor >= 2) {
           makeBeamFrame(structureStage, peil + wh + 0.05, 0.28, 0.2, mainColMat);
         }
-        if (project.floors === 3) {
+        if (topEnclosedFloor === 3) {
           makeBeamFrame(structureStage, peil + wh * 2 + 0.19, 0.28, 0.22, mainColMat);
         }
       }
       // Classical Neoclassical perimeter cornice molding bands between floors
       if (project.archStyle === 'klasik' && !xray) {
-        for (let fl = 2; fl <= project.floors; fl++) {
+        for (let fl = 2; fl <= topEnclosedFloor; fl++) {
           makeBeamFrame(finishingStage, getFloorBaseY(fl) - 0.05, 0.22, 0.26, corniceMat);
         }
         makeBeamFrame(finishingStage, roofBaseY + 0.06, 0.24, 0.28, corniceMat);
@@ -2199,7 +2203,19 @@ export function Viewport3D({ project, summary, xray, onToggleXray }: Viewport3DP
 
       {/* Minimal top-left overlay info (solid surface, no backdrop-blur over WebGL) */}
       <div className="pointer-events-none absolute left-3 top-3 rounded border border-slate-300/80 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700">
-        {xray ? 'Mode X-Ray Struktur' : getArchStyleInfo(project.archStyle).name} · {project.floors} Lt
+        {xray ? 'Mode X-Ray Struktur' : getArchStyleInfo(project.archStyle).name} ·{' '}
+        {(() => {
+          const builtTop = project.rooms.reduce(
+            (max, r) =>
+              r.floor >= 1 && r.floor <= project.floors && isEnclosedRoom(r)
+                ? Math.max(max, r.floor)
+                : max,
+            1,
+          );
+          return builtTop < project.floors
+            ? `${builtTop}/${project.floors} Lt (Lt.${builtTop + 1} kosong)`
+            : `${project.floors} Lt`;
+        })()}
         {project.hasBasement ? ' + Bsm' : ''}
       </div>
 

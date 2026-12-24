@@ -727,7 +727,6 @@ export function FloorPlan2D({
           const y = room.y * scale;
           const w = room.width * scale;
           const d = room.depth * scale;
-          const area = (room.width * room.depth).toFixed(1);
           const outOfBounds =
             room.x < -0.01 ||
             room.y < -0.01 ||
@@ -810,73 +809,6 @@ export function FloorPlan2D({
                   .map((item) => renderFurniture(item, room, scale))}
               </g>
 
-              {/* Room Labels with readable halo over furniture */}
-              {(() => {
-                const isNarrow = w < 90;
-                const nameWords = room.name.trim().split(/\s+/);
-                const shouldWrap = isNarrow && d >= 48 && nameWords.length === 2;
-                const nameFontSize = Math.max(7.4, Math.min(11.2, w / (shouldWrap ? 6.5 : 9)));
-                const dimFontSize = isNarrow ? 7.2 : 9;
-                const dimLabel = isNarrow
-                  ? `${room.width.toFixed(1)}×${room.depth.toFixed(1)}m`
-                  : `${room.width.toFixed(1)}×${room.depth.toFixed(1)}m · ${area}m²`;
-                const haloW = isNarrow ? 2.4 : 3.2;
-
-                return (
-                  <g pointerEvents="none">
-                    {shouldWrap ? (
-                      <text
-                        x={x + w / 2}
-                        y={y + d / 2 - 11}
-                        textAnchor="middle"
-                        fontSize={nameFontSize}
-                        fontWeight={600}
-                        fill="#0F172A"
-                        stroke="#FFFFFF"
-                        strokeWidth={haloW}
-                        style={{ paintOrder: 'stroke' }}
-                        fontFamily="Plus Jakarta Sans, sans-serif"
-                      >
-                        <tspan x={x + w / 2} dy="0">
-                          {nameWords[0]}
-                        </tspan>
-                        <tspan x={x + w / 2} dy={nameFontSize + 1.5}>
-                          {nameWords[1]}
-                        </tspan>
-                      </text>
-                    ) : (
-                      <text
-                        x={x + w / 2}
-                        y={y + d / 2 - 4}
-                        textAnchor="middle"
-                        fontSize={nameFontSize}
-                        fontWeight={600}
-                        fill="#0F172A"
-                        stroke="#FFFFFF"
-                        strokeWidth={haloW}
-                        style={{ paintOrder: 'stroke' }}
-                        fontFamily="Plus Jakarta Sans, sans-serif"
-                      >
-                        {room.name}
-                      </text>
-                    )}
-                    <text
-                      x={x + w / 2}
-                      y={y + d / 2 + (shouldWrap ? 12 : 10)}
-                      textAnchor="middle"
-                      fontSize={dimFontSize}
-                      fill="#475569"
-                      stroke="#FFFFFF"
-                      strokeWidth={isNarrow ? 2.2 : 3}
-                      style={{ paintOrder: 'stroke' }}
-                      fontFamily="IBM Plex Mono, monospace"
-                    >
-                      {dimLabel}
-                    </text>
-                  </g>
-                );
-              })()}
-
               {/* Resize handle on selected room */}
               {!readonly && isSelected && (
                 <g>
@@ -942,6 +874,80 @@ export function FloorPlan2D({
             })}
           </g>
         )}
+
+        {/* Room Labels rendered above doors/windows/furniture so lines never cut across text */}
+        <g pointerEvents="none">
+          {visibleRooms.map((room) => {
+            const x = room.x * scale;
+            const y = room.y * scale;
+            const w = room.width * scale;
+            const d = room.depth * scale;
+            const area = (room.width * room.depth).toFixed(1);
+            const isNarrow = w < 90;
+            const nameWords = room.name.trim().split(/\s+/);
+            const shouldWrap = isNarrow && d >= 48 && nameWords.length === 2;
+            const nameFontSize = Math.max(7.2, Math.min(11.2, w / (shouldWrap ? 6.8 : 9)));
+            const dimFontSize = isNarrow ? 7 : 9;
+            const dimLabel = isNarrow
+              ? `${room.width.toFixed(1)}×${room.depth.toFixed(1)}m`
+              : `${room.width.toFixed(1)}×${room.depth.toFixed(1)}m · ${area}m²`;
+            const haloW = isNarrow ? 3.2 : 3.4;
+
+            return (
+              <g key={`label-${room.id}`}>
+                {shouldWrap ? (
+                  <text
+                    x={x + w / 2}
+                    y={y + d / 2 - 10}
+                    textAnchor="middle"
+                    fontSize={nameFontSize}
+                    fontWeight={600}
+                    fill="#0F172A"
+                    stroke="#FFFFFF"
+                    strokeWidth={haloW}
+                    style={{ paintOrder: 'stroke' }}
+                    fontFamily="Plus Jakarta Sans, sans-serif"
+                  >
+                    <tspan x={x + w / 2} dy="0">
+                      {nameWords[0]}
+                    </tspan>
+                    <tspan x={x + w / 2} dy={nameFontSize + 1.2}>
+                      {nameWords[1]}
+                    </tspan>
+                  </text>
+                ) : (
+                  <text
+                    x={x + w / 2}
+                    y={y + d / 2 - 4}
+                    textAnchor="middle"
+                    fontSize={nameFontSize}
+                    fontWeight={600}
+                    fill="#0F172A"
+                    stroke="#FFFFFF"
+                    strokeWidth={haloW}
+                    style={{ paintOrder: 'stroke' }}
+                    fontFamily="Plus Jakarta Sans, sans-serif"
+                  >
+                    {room.name}
+                  </text>
+                )}
+                <text
+                  x={x + w / 2}
+                  y={y + d / 2 + (shouldWrap ? 11.5 : 10)}
+                  textAnchor="middle"
+                  fontSize={dimFontSize}
+                  fill="#475569"
+                  stroke="#FFFFFF"
+                  strokeWidth={isNarrow ? 2.8 : 3}
+                  style={{ paintOrder: 'stroke' }}
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {dimLabel}
+                </text>
+              </g>
+            );
+          })}
+        </g>
       </g>
     </svg>
 
